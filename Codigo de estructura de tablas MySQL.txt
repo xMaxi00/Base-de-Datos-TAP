@@ -1,0 +1,111 @@
+CREATE TABLE Categorias (
+CategoriaID INT AUTO_INCREMENT PRIMARY KEY,
+Nombre VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE Productos (
+ProductoID INT AUTO_INCREMENT PRIMARY KEY,
+Responsable VARCHAR(100),
+Nombre VARCHAR(100) NOT NULL,
+Descripcion TEXT,
+Cantidad INT DEFAULT 0,
+Precio DECIMAL(10,2) NOT NULL,
+FechaIngreso DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE MovimientosInventario(
+MovimientoID INT AUTO_INCREMENT PRIMARY KEY,
+ProductoID INT NOT NULL,
+TipoMovimiento ENUM('entrada','salida') NOT NULL,
+Cantidad INT NOT NULL,
+Fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
+Usuario INT,
+FOREIGN KEY (ProductoID) REFERENCES productos(ProductoID)
+	ON UPDATE CASCADE ON DELETE CASCADE 
+);
+
+CREATE TABLE Trabajadores (
+TrabajadorID INT AUTO_INCREMENT PRIMARY KEY,
+Nombre VARCHAR(100) NOT NULL,
+Cargo VARCHAR(100),
+Email VARCHAR(100) UNIQUE 
+);
+
+CREATE TABLE Tareas (
+TareaID INT AUTO_INCREMENT PRIMARY KEY,
+Nombre_Trabajador VARCHAR(100),
+Descripcion_Tarea TEXT NOT NULL,
+FechaInicio DATETIME DEFAULT CURRENT_TIMESTAMP,
+FechaFin DATE,
+Estado ENUM('Pendiente', 'En_progreso', 'Completada') DEFAULT 'Pendiente'
+);
+
+CREATE TABLE Asignaciones (
+AsignacionID INT AUTO_INCREMENT PRIMARY KEY,
+TrabajadorID INT NOT NULL,
+TareaID INT NOT NULL,
+FechaAsignacion DATETIME DEFAULT CURRENT_TIMESTAMP,
+	FOREIGN KEY (TrabajadorID) REFERENCES Trabajadores(TrabajadorID)
+		ON UPDATE CASCADE ON DELETE CASCADE,
+	FOREIGN KEY (TareaID) REFERENCES Tareas(TareaID)
+		ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE TABLE Registros(
+LogID INT AUTO_INCREMENT PRIMARY KEY,
+TablaAfectada VARCHAR(100),
+Accion VARCHAR(100),
+Fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
+Responsable VARCHAR(100)
+);
+
+CREATE TABLE Mermas(
+ID INT AUTO_INCREMENT PRIMARY KEY,
+Responsable VARCHAR(100),
+Producto VARCHAR(100),
+Descripcion VARCHAR(100),
+Cantidad INT NOT NULL,
+Observaciones VARCHAR (100)
+);
+
+-------------------------------------------------------------
+Procedimientos Almacenados
+
+DELIMITER //
+
+CREATE TRIGGER movinventario
+AFTER INSERT ON productos
+FOR EACH ROW
+BEGIN
+    INSERT INTO registros (TablaAfectada, Accion, Responsable)
+    VALUES ('Inventario', 'Ingreso', NEW.Responsable);
+END;
+//
+
+DELIMITER ;
+
+DELIMITER //
+
+CREATE TRIGGER movasignaciones
+AFTER INSERT ON tareas
+FOR EACH ROW
+BEGIN
+    INSERT INTO registros (TablaAfectada, Accion, Responsable)
+    VALUES ('Tareas', 'Asignacion', NEW.Nombre_Trabajador);
+END;
+//
+
+DELIMITER ;
+
+DELIMITER //
+
+CREATE TRIGGER movmermas
+AFTER INSERT ON mermas
+FOR EACH ROW
+BEGIN
+    INSERT INTO registros (TablaAfectada, Accion, Responsable)
+    VALUES ('Mermas', 'Modificacion', NEW.Responsable);
+END;
+//
+
+DELIMITER ;
